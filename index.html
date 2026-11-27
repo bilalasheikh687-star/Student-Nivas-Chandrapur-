@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Nivas Chandrapur</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: sans-serif; margin: 0; padding: 0; }
+    body { background: #f4f6f8; color: #333; padding-bottom: 40px; }
+    header { background: #1a73e8; color: white; padding: 16px; text-align: center; }
+    header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+    .container { max-width: 600px; margin: 15px auto; padding: 0 15px; }
+    
+    .top-bar { display: flex; gap: 10px; margin-bottom: 15px; }
+    select, input, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    .btn { background: #1a73e8; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-green { background: #25D366; color: white; text-decoration: none; display: inline-block; padding: 8px 12px; border-radius: 5px; font-size: 14px; margin-top: 8px; }
+    .btn-red { background: #dc3545; color: white; border: none; padding: 6px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; margin-left: 8px; }
+
+    #postForm { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; display: none; }
+    #postForm h3 { margin-bottom: 10px; font-size: 16px; }
+    .form-group { margin-bottom: 10px; }
+
+    .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); margin-bottom: 12px; border-left: 4px solid #1a73e8; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .area-badge { background: #e8f0fe; color: #1a73e8; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .rent { font-size: 18px; font-weight: bold; color: #2e7d32; }
+    .details { font-size: 14px; color: #555; margin: 6px 0; line-height: 1.4; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>Student Nivas Chandrapur</h2>
+  <p>Bina brokerage ke khali rooms dhundhein ya post karein</p>
+</header>
+
+<div class="container">
+  <div class="top-bar">
+    <select id="areaFilter" onchange="loadRooms()">
+      <option value="All">All Areas (Chandrapur)</option>
+      <option value="Babupeth">Babupeth</option>
+      <option value="Tukum">Tukum</option>
+      <option value="Ramnagar">Ramnagar</option>
+      <option value="Jatpura Gate">Jatpura Gate</option>
+      <option value="Civil Lines">Civil Lines</option>
+      <option value="Ballarpur Road">Ballarpur Road</option>
+      <option value="Other">Other Area</option>
+    </select>
+    <button class="btn" onclick="toggleForm()" style="white-space: nowrap;">+ Room Post Karein</button>
+  </div>
+
+  <div id="postForm">
+    <h3>Khali Room ki Jaankari Dalein</h3>
+    <div class="form-group">
+      <select id="area">
+        <option value="Babupeth">Babupeth</option>
+        <option value="Tukum">Tukum</option>
+        <option value="Ramnagar">Ramnagar</option>
+        <option value="Jatpura Gate">Jatpura Gate</option>
+        <option value="Civil Lines">Civil Lines</option>
+        <option value="Ballarpur Road">Ballarpur Road</option>
+        <option value="Other">Other Area</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <input type="number" id="rent" placeholder="Monthly Rent (₹) - jaise 2500" required>
+    </div>
+    <div class="form-group">
+      <select id="forWhom">
+        <option value="Boys Only">Boys Only</option>
+        <option value="Girls Only">Girls Only</option>
+        <option value="Boys / Girls Both">Boys / Girls Both</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <input type="text" id="address" placeholder="Landmark / Gali (jaise: GCOEC ke paas)" required>
+    </div>
+    <div class="form-group">
+      <input type="tel" id="phone" placeholder="WhatsApp Number (10 digits)" required>
+    </div>
+    <div class="form-group">
+      <textarea id="desc" rows="2" placeholder="Extra details (jaise: 1 roommate chahiye, attached bathroom)"></textarea>
+    </div>
+    <button class="btn" onclick="addRoom()" style="width: 100%;">Submit Room</button>
+  </div>
+
+  <div id="roomsList">Loading rooms...</div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://kixobkqutxnhqvywamfq.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function toggleForm() {
+    const form = document.getElementById('postForm');
+    form.style.display = form.style.display === 'none' || form.style.display === '' ? 'block' : 'none';
+  }
+
+  async function addRoom() {
+    const area = document.getElementById('area').value;
+    const rent = document.getElementById('rent').value;
+    const forWhom = document.getElementById('forWhom').value;
+    const address = document.getElementById('address').value;
+    const phone = document.getElementById('phone').value;
+    const desc = document.getElementById('desc').value;
+
+    if (!rent || !address || !phone) {
+      alert("Kripya Rent, Landmark aur Phone number zaroor bharein!");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from('rooms')
+      .insert([{ area, rent, forWhom, address, phone, desc }]);
+
+    if (error) {
+      alert("Error: " + error.message);
+    } else {
+      alert("Room successfully post ho gaya!");
+      document.getElementById('postForm').style.display = 'none';
+      loadRooms();
+    }
+  }
+
+  async function deleteRoom(id) {
+    if (confirm("Kya yeh room book ho gaya hai? Ise list se hata dein?")) {
+      const { error } = await supabaseClient
+        .from('rooms')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        alert("Error: " + error.message);
+      } else {
+        loadRooms();
+      }
+    }
+  }
+
+  async function loadRooms() {
+    const listDiv = document.getElementById('roomsList');
+    const selectedArea = document.getElementById('areaFilter').value;
+    listDiv.innerHTML = "Loading...";
+
+    let query = supabaseClient
+      .from('rooms')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (selectedArea !== "All") {
+      query = query.eq('area', selectedArea);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      listDiv.innerHTML = "Error loading rooms: " + error.message;
+      return;
+    }
+
+    let html = "";
+    data.forEach((room) => {
+      const msg = encodeURIComponent(`Hi, maine Student Nivas Chandrapur website par aapka ${room.area} wala room (₹${room.rent}) dekha. Kya yeh abhi khali hai?`);
+      html += `
+        <div class="card">
+          <div class="card-header">
+            <span class="area-badge">${room.area} • ${room.forWhom}</span>
+            <span class="rent">₹${room.rent}/mo</span>
+          </div>
+          <div class="details">
+            <strong>Location:</strong> ${room.address}<br>
+            ${room.desc ? `<strong>Details:</strong> ${room.desc}` : ''}
+          </div>
+          <a class="btn-green" href="https://wa.me/91${room.phone}?text=${msg}" target="_blank">WhatsApp Karein</a>
+          <button class="btn-red" onclick="deleteRoom(${room.id})">Mark as Rented</button>
+        </div>
+      `;
+    });
+
+    listDiv.innerHTML = html || "<p style='text-align:center; color:#777; margin-top:20px;'>Is area mein abhi koi khali room post nahi hua hai.</p>";
+  }
+
+  loadRooms();
+</script>
+
+</body>
+  </html>
+  
