@@ -9,7 +9,6 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
     body { background: #eef2f7; color: #1e293b; padding-bottom: 50px; }
 
-    /* Modern Header with Brand Icon */
     header {
       background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
       color: white;
@@ -39,7 +38,6 @@
 
     .container { max-width: 640px; margin: 16px auto; padding: 0 14px; }
 
-    /* Top Filter & Action Bar */
     .top-bar { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
     select, input, textarea {
       width: 100%;
@@ -66,6 +64,8 @@
       align-items: center;
       gap: 6px;
       box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+      position: relative;
+      z-index: 5;
     }
     .btn:hover { background: #1d4ed8; }
 
@@ -98,7 +98,6 @@
       margin-top: 10px;
     }
 
-    /* Post Form */
     #postForm {
       background: white;
       padding: 16px;
@@ -107,11 +106,11 @@
       margin-bottom: 18px;
       display: none;
     }
+    #postForm.open { display: block; }
     #postForm h3 { margin-bottom: 12px; font-size: 16px; color: #0f172a; }
     .form-group { margin-bottom: 11px; }
     .form-label { display: block; font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 5px; }
 
-    /* Room Card */
     .card {
       background: white;
       padding: 15px;
@@ -163,7 +162,6 @@
       border: 1px dashed #cbd5e1;
     }
 
-    /* Fullscreen Photo Zoom Modal */
     #photoModal {
       display: none;
       position: fixed;
@@ -230,7 +228,7 @@
 
 <div class="container">
   <div class="top-bar">
-    <select id="areaFilter" onchange="loadRooms()">
+    <select id="areaFilter">
       <option value="All">All Areas (Chandrapur)</option>
       <option value="Babupeth">Babupeth</option>
       <option value="Tukum">Tukum</option>
@@ -271,7 +269,7 @@
       <option value="Bus Stand Area">Bus Stand Area</option>
       <option value="Other">Other Area</option>
     </select>
-    <button class="btn" onclick="toggleForm()" style="white-space: nowrap;">
+    <button type="button" id="postRoomBtn" class="btn" style="white-space: nowrap;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -348,28 +346,33 @@
     <div class="form-group">
       <textarea id="desc" rows="2" placeholder="Extra details (jaise: 1 roommate chahiye, attached bathroom)"></textarea>
     </div>
-    <button class="btn" id="submitBtn" onclick="addRoom()" style="width: 100%; justify-content: center;">Submit Room</button>
+    <button type="button" class="btn" id="submitBtn" style="width: 100%; justify-content: center;">Submit Room</button>
   </div>
 
   <div id="roomsList">Loading rooms...</div>
 </div>
 
-<!-- Fullscreen Photo Zoom Lightbox -->
-<div id="photoModal" onclick="closePhotoModal(event)">
+<div id="photoModal">
   <div id="modalControls">
-    <button class="modal-btn" onclick="changeZoom(0.35)">+ Zoom</button>
-    <button class="modal-btn" onclick="changeZoom(-0.35)">- Zoom</button>
-    <button class="modal-btn" onclick="closePhotoModal()">✕ Close</button>
+    <button type="button" class="modal-btn" id="zoomInBtn">+ Zoom</button>
+    <button type="button" class="modal-btn" id="zoomOutBtn">- Zoom</button>
+    <button type="button" class="modal-btn" id="closeModalBtn">✕ Close</button>
   </div>
   <div id="modalImgWrap">
-    <img id="modalImg" src="" alt="Full room photo" onclick="toggleTapZoom(event)">
+    <img id="modalImg" src="" alt="Full room photo">
   </div>
 </div>
 
 <script>
+  // Post Room button toggle (sabse pehle attach kiya gaya hai)
+  document.getElementById('postRoomBtn').addEventListener('click', function () {
+    const form = document.getElementById('postForm');
+    form.classList.toggle('open');
+  });
+
   const SUPABASE_URL = 'https://kixobkqutxnhqvywamfq.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt';
-  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
   let currentZoom = 1;
 
@@ -382,29 +385,48 @@
     modal.style.display = 'flex';
   }
 
-  function closePhotoModal(event) {
-    if (!event || event.target.id === 'photoModal' || event.target.id === 'modalImgWrap') {
-      document.getElementById('photoModal').style.display = 'none';
+  function closePhotoModal() {
+    document.getElementById('photoModal').style.display = 'none';
+  }
+
+  document.getElementById('zoomInBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    currentZoom = Math.min(3, currentZoom + 0.35);
+    document.getElementById('modalImg').style.transform = `scale(${currentZoom})`;
+  });
+
+  document.getElementById('zoomOutBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    currentZoom = Math.max(1, currentZoom - 0.35);
+    document.getElementById('modalImg').style.transform = `scale(${currentZoom})`;
+  });
+
+  document.getElementById('closeModalBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    closePhotoModal();
+  });
+
+  document.getElementById('photoModal').addEventListener('click', function (e) {
+    if (e.target.id === 'photoModal' || e.target.id === 'modalImgWrap') {
+      closePhotoModal();
     }
-  }
+  });
 
-  function changeZoom(delta) {
-    currentZoom = Math.min(3, Math.max(1, currentZoom + delta));
-    document.getElementById('modalImg').style.transform = `scale(${currentZoom})`;
-  }
-
-  function toggleTapZoom(event) {
-    event.stopPropagation();
+  document.getElementById('modalImg').addEventListener('click', function (e) {
+    e.stopPropagation();
     currentZoom = currentZoom === 1 ? 2 : 1;
-    document.getElementById('modalImg').style.transform = `scale(${currentZoom})`;
-  }
+    this.style.transform = `scale(${currentZoom})`;
+  });
 
-  function toggleForm() {
-    const form = document.getElementById('postForm');
-    form.style.display = form.style.display === 'none' || form.style.display === '' ? 'block' : 'none';
-  }
+  document.getElementById('areaFilter').addEventListener('change', loadRooms);
+  document.getElementById('submitBtn').addEventListener('click', addRoom);
 
   async function addRoom() {
+    if (!supabaseClient) {
+      alert("Database connection load nahi ho paaya. Internet check karke page refresh karein.");
+      return;
+    }
+
     const area = document.getElementById('area').value;
     const rent = document.getElementById('rent').value;
     const forwhom = document.getElementById('forwhom').value;
@@ -457,13 +479,14 @@
       alert("Error: " + error.message);
     } else {
       alert("Room successfully post ho gaya!");
-      document.getElementById('postForm').style.display = 'none';
+      document.getElementById('postForm').classList.remove('open');
       document.getElementById('photoInput').value = "";
       loadRooms();
     }
   }
 
   async function deleteRoom(id) {
+    if (!supabaseClient) return;
     if (confirm("Kya yeh room book ho gaya hai? Ise list se hata dein?")) {
       const { error } = await supabaseClient
         .from('rooms')
@@ -489,6 +512,11 @@
 
   async function loadRooms() {
     const listDiv = document.getElementById('roomsList');
+    if (!supabaseClient) {
+      listDiv.innerHTML = "<div class='empty-state'>Database client load nahi hua. Page refresh karein.</div>";
+      return;
+    }
+
     const selectedArea = document.getElementById('areaFilter').value;
     listDiv.innerHTML = "<div class='empty-state'>Loading rooms...</div>";
 
@@ -524,22 +552,4 @@
         <div class="card">
           <div class="card-header">
             <span class="area-badge">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                <circle cx="12" cy="10" r="3"></circle>
-              </svg>
-              ${room.area} • ${room.forwhom}
-            </span>
-            <span class="rent">₹${room.rent}/mo</span>
-          </div>
-          ${photosHtml}
-          <div class="details">
-            <div class="loc-line">
-              <strong>Location:</strong> <span>${room.address}</span>
-            </div>
-            ${room.desc ? `<div><strong>Details:</strong> ${room.desc}</div>` : ''}
-          </div>
-          <div class="card-actions">
-            <a class="btn-green" href="https://wa.me/91${room.phone}?text=${msg}" target="_blank">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="ro
