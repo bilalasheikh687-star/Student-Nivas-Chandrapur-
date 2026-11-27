@@ -28,7 +28,8 @@
     .area-badge { background: #e8f0fe; color: #1a73e8; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
     .rent { font-size: 18px; font-weight: bold; color: #2e7d32; }
     .details { font-size: 14px; color: #555; margin: 6px 0; line-height: 1.4; }
-    .room-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; margin: 8px 0; }
+    .photos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
+    .room-img { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -83,8 +84,8 @@
       <input type="tel" id="phone" placeholder="WhatsApp Number (10 digits)" required>
     </div>
     <div class="form-group">
-      <label class="form-label">Room ki Photo (Optional)</label>
-      <input type="file" id="photoInput" accept="image/*">
+      <label class="form-label">Room ki Photos (Ek ya zyada select karein)</label>
+      <input type="file" id="photoInput" accept="image/*" multiple>
     </div>
     <div class="form-group">
       <textarea id="desc" rows="2" placeholder="Extra details (jaise: 1 roommate chahiye, attached bathroom)"></textarea>
@@ -112,7 +113,7 @@
     const address = document.getElementById('address').value;
     const phone = document.getElementById('phone').value;
     const desc = document.getElementById('desc').value;
-    const photoFile = document.getElementById('photoInput').files[0];
+    const photoFiles = Array.from(document.getElementById('photoInput').files || []);
     const btn = document.getElementById('submitBtn');
 
     if (!rent || !address || !phone) {
@@ -122,13 +123,14 @@
 
     btn.disabled = true;
     btn.innerText = "Posting...";
-    let photo_url = "";
+    const uploadedUrls = [];
 
-    if (photoFile) {
-      const fileName = `${Date.now()}_${photoFile.name.replace(/\s+/g, '_')}`;
+    for (let i = 0; i < photoFiles.length; i++) {
+      const file = photoFiles[i];
+      const fileName = `${Date.now()}_${i}_${file.name.replace(/\s+/g, '_')}`;
       const { error: uploadError } = await supabaseClient.storage
         .from('room-photos')
-        .upload(fileName, photoFile);
+        .upload(fileName, file);
 
       if (uploadError) {
         btn.disabled = false;
@@ -141,8 +143,10 @@
         .from('room-photos')
         .getPublicUrl(fileName);
 
-      photo_url = urlData.publicUrl;
+      uploadedUrls.push(urlData.publicUrl);
     }
+
+    const photo_url = JSON.stringify(uploadedUrls);
 
     const { error } = await supabaseClient
       .from('rooms')
@@ -176,6 +180,15 @@
     }
   }
 
+  function getPhotoList(photoUrlField) {
+    if (!photoUrlField) return [];
+    try {
+      const parsed = JSON.parse(photoUrlField);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (_) {}
+    return [photoUrlField];
+  }
+
   async function loadRooms() {
     const listDiv = document.getElementById('roomsList');
     const selectedArea = document.getElementById('areaFilter').value;
@@ -199,6 +212,11 @@
 
     let html = "";
     data.forEach((room) => {
+      const photos = getPhotoList(room.photo_url);
+      const photosHtml = photos.length > 0
+        ? `<div class="photos-grid">${photos.map(url => `<img class="room-img" src="${url}" alt="Room photo">`).join('')}</div>`
+        : '';
+
       const msg = encodeURIComponent(`Hi, maine Student Nivas Chandrapur website par aapka ${room.area} wala room (₹${room.rent}) dekha. Kya yeh abhi khali hai?`);
       html += `
         <div class="card">
@@ -206,7 +224,7 @@
             <span class="area-badge">${room.area} • ${room.forwhom}</span>
             <span class="rent">₹${room.rent}/mo</span>
           </div>
-          ${room.photo_url ? `<img class="room-img" src="${room.photo_url}" alt="Room photo">` : ''}
+          ${photosHtml}
           <div class="details">
             <strong>Location:</strong> ${room.address}<br>
             ${room.desc ? `<strong>Details:</strong> ${room.desc}` : ''}
@@ -224,5 +242,4 @@
 </script>
 
 </body>
-  </html>
-  
+</html>
