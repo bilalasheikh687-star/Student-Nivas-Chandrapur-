@@ -32,7 +32,6 @@
       padding-bottom: 60px;
     }
 
-    /* Modern App Header */
     .topbar {
       background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
       color: #fff;
@@ -96,7 +95,6 @@
       padding: 0 14px;
     }
 
-    /* Filter Card */
     .filter-card {
       background: var(--card);
       border: 1px solid var(--line);
@@ -122,7 +120,6 @@
       border-color: var(--primary);
     }
 
-    /* Native HTML Accordion - 100% works without JS */
     details.post-accordion {
       background: var(--card);
       border: 1px solid var(--line);
@@ -149,10 +146,6 @@
 
     details.post-accordion summary::-webkit-details-marker {
       display: none;
-    }
-
-    details.post-accordion[open] summary {
-      border-bottom: 1px solid var(--line);
     }
 
     .form-body {
@@ -194,7 +187,18 @@
       margin-top: 4px;
     }
 
-    /* Room Listing Cards */
+    .submit-btn:disabled {
+      opacity: 0.65;
+    }
+
+    .status-note {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #b91c1c;
+      min-height: 18px;
+    }
+
     .room-card {
       background: var(--card);
       border: 1px solid var(--line);
@@ -332,7 +336,6 @@
       font-size: 14px;
     }
 
-    /* Fullscreen Zoom Modal */
     .zoom-modal {
       display: none;
       position: fixed;
@@ -408,7 +411,6 @@
   </header>
 
   <main class="container">
-    <!-- Area Filter -->
     <div class="filter-card">
       <select id="areaFilter" onchange="loadRooms()">
         <option value="All">All Areas (Chandrapur)</option>
@@ -453,7 +455,6 @@
       </select>
     </div>
 
-    <!-- Native HTML Expandable Post Room Section -->
     <details id="postAccordion" class="post-accordion">
       <summary>+ Khali Room Post Karein (Tap Here)</summary>
       <div class="form-body">
@@ -537,16 +538,15 @@
         </div>
 
         <button type="button" id="submitBtn" class="submit-btn" onclick="submitRoom()">Submit Room</button>
+        <div id="formStatus" class="status-note"></div>
       </div>
     </details>
 
-    <!-- Rooms Feed -->
     <div id="roomsList">
       <div class="empty-box">Loading rooms...</div>
     </div>
   </main>
 
-  <!-- Photo Zoom Modal -->
   <div id="zoomModal" class="zoom-modal" onclick="closeZoom(event)">
     <div class="zoom-tools">
       <button type="button" class="z-btn" onclick="zoomStep(0.4)">+ Zoom</button>
@@ -561,7 +561,15 @@
   <script>
     const SUPABASE_URL = 'https://kixobkqutxnhqvywamfq.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt';
-    const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    let db = null;
+
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (initErr) {
+      console.error("Supabase init error:", initErr);
+    }
 
     let scaleVal = 1;
 
@@ -595,66 +603,56 @@
       document.getElementById('zoomImg').style.transform = 'scale(' + scaleVal + ')';
     }
 
+    function setStatus(msg) {
+      const el = document.getElementById('formStatus');
+      if (el) el.textContent = msg || '';
+    }
+
     async function submitRoom() {
-      if (!db) {
-        alert("Database connect nahi hua. Page refresh karke try karein.");
-        return;
-      }
-
-      const area = document.getElementById('area').value;
-      const rent = document.getElementById('rent').value.trim();
-      const forwhom = document.getElementById('forwhom').value;
-      const address = document.getElementById('address').value.trim();
-      const phone = document.getElementById('phone').value.trim();
-      const desc = document.getElementById('desc').value.trim();
-      const files = Array.from(document.getElementById('photoInput').files || []);
       const btn = document.getElementById('submitBtn');
+      setStatus('');
 
-      if (!rent || !address || !phone) {
-        alert("Kripya Monthly Rent, Landmark aur WhatsApp Number zaroor bharein!");
-        return;
-      }
+      try {
+        if (!db) {
+          throw new Error("Supabase SDK load nahi hua. Internet check karke page refresh karein.");
+        }
 
-      btn.disabled = true;
-      btn.textContent = "Posting...";
-      const urls = [];
+        const area = document.getElementById('area').value;
+        const rentRaw = document.getElementById('rent').value.trim();
+        const forwhom = document.getElementById('forwhom').value;
+        const address = document.getElementById('address').value.trim();
+        const phoneRaw = document.getElementById('phone').value.trim();
+        const desc = document.getElementById('desc').value.trim();
+        const files = Array.from(document.getElementById('photoInput').files || []);
 
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const filePath = Date.now() + "_" + i + "_" + safeName;
+        const rentNum = Number(rentRaw);
+        const phoneClean = phoneRaw.replace(/\D/g, '');
 
-        const { error: upErr } = await db.storage.from('room-photos').upload(filePath, f);
-        if (upErr) {
-          btn.disabled = false;
-          btn.textContent = "Submit Room";
-          alert("Photo upload error: " + upErr.message);
+        if (!rentRaw || Number.isNaN(rentNum) || rentNum <= 0) {
+          setStatus("Kripya sahi Monthly Rent (₹) dalein.");
+          alert("Kripya sahi Monthly Rent (₹) dalein.");
+          return;
+        }
+        if (!address) {
+          setStatus("Kripya Landmark / Gali dalein.");
+          alert("Kripya Landmark / Gali dalein.");
+          return;
+        }
+        if (!phoneClean || phoneClean.length < 10) {
+          setStatus("Kripya 10-digit WhatsApp Number dalein.");
+          alert("Kripya 10-digit WhatsApp Number dalein.");
           return;
         }
 
-        const { data: pubData } = db.storage.from('room-photos').getPublicUrl(filePath);
-        if (pubData && pubData.publicUrl) {
-          urls.push(pubData.publicUrl);
-        }
-      }
+        btn.disabled = true;
+        btn.textContent = "Posting...";
+        const urls = [];
 
-      const { error } = await db.from('rooms').insert([{
-        area: area,
-        rent: rent,
-        forwhom: forwhom,
-        address: address,
-        phone: phone,
-        desc: desc,
-        photo_url: JSON.stringify(urls)
-      }]);
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const safeName = (f.name || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+          const filePath = Date.now() + "_" + i + "_" + safeName;
 
-      btn.disabled = false;
-      btn.textContent = "Submit Room";
-
-      if (error) {
-        alert("Error: " + error.message);
-        return;
-      }
-
-      alert("Room successfully post ho gaya!");
-      document.getElementById('rent
+          const { error: upErr } = await db.storage.from('room-photos').upload(filePath, f);
+          if (upErr) {
+            throw new Error("Pho
