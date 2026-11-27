@@ -21,12 +21,14 @@
     #postForm { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; display: none; }
     #postForm h3 { margin-bottom: 10px; font-size: 16px; }
     .form-group { margin-bottom: 10px; }
+    .form-label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
 
     .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); margin-bottom: 12px; border-left: 4px solid #1a73e8; }
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .area-badge { background: #e8f0fe; color: #1a73e8; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
     .rent { font-size: 18px; font-weight: bold; color: #2e7d32; }
     .details { font-size: 14px; color: #555; margin: 6px 0; line-height: 1.4; }
+    .room-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; margin: 8px 0; }
   </style>
 </head>
 <body>
@@ -81,9 +83,13 @@
       <input type="tel" id="phone" placeholder="WhatsApp Number (10 digits)" required>
     </div>
     <div class="form-group">
+      <label class="form-label">Room ki Photo (Optional)</label>
+      <input type="file" id="photoInput" accept="image/*">
+    </div>
+    <div class="form-group">
       <textarea id="desc" rows="2" placeholder="Extra details (jaise: 1 roommate chahiye, attached bathroom)"></textarea>
     </div>
-    <button class="btn" onclick="addRoom()" style="width: 100%;">Submit Room</button>
+    <button class="btn" id="submitBtn" onclick="addRoom()" style="width: 100%;">Submit Room</button>
   </div>
 
   <div id="roomsList">Loading rooms...</div>
@@ -106,21 +112,51 @@
     const address = document.getElementById('address').value;
     const phone = document.getElementById('phone').value;
     const desc = document.getElementById('desc').value;
+    const photoFile = document.getElementById('photoInput').files[0];
+    const btn = document.getElementById('submitBtn');
 
     if (!rent || !address || !phone) {
       alert("Kripya Rent, Landmark aur Phone number zaroor bharein!");
       return;
     }
 
+    btn.disabled = true;
+    btn.innerText = "Posting...";
+    let photo_url = "";
+
+    if (photoFile) {
+      const fileName = `${Date.now()}_${photoFile.name.replace(/\s+/g, '_')}`;
+      const { error: uploadError } = await supabaseClient.storage
+        .from('room-photos')
+        .upload(fileName, photoFile);
+
+      if (uploadError) {
+        btn.disabled = false;
+        btn.innerText = "Submit Room";
+        alert("Photo upload error: " + uploadError.message);
+        return;
+      }
+
+      const { data: urlData } = supabaseClient.storage
+        .from('room-photos')
+        .getPublicUrl(fileName);
+
+      photo_url = urlData.publicUrl;
+    }
+
     const { error } = await supabaseClient
       .from('rooms')
-      .insert([{ area, rent, forwhom, address, phone, desc }]);
+      .insert([{ area, rent, forwhom, address, phone, desc, photo_url }]);
+
+    btn.disabled = false;
+    btn.innerText = "Submit Room";
 
     if (error) {
       alert("Error: " + error.message);
     } else {
       alert("Room successfully post ho gaya!");
       document.getElementById('postForm').style.display = 'none';
+      document.getElementById('photoInput').value = "";
       loadRooms();
     }
   }
@@ -170,6 +206,7 @@
             <span class="area-badge">${room.area} • ${room.forwhom}</span>
             <span class="rent">₹${room.rent}/mo</span>
           </div>
+          ${room.photo_url ? `<img class="room-img" src="${room.photo_url}" alt="Room photo">` : ''}
           <div class="details">
             <strong>Location:</strong> ${room.address}<br>
             ${room.desc ? `<strong>Details:</strong> ${room.desc}` : ''}
