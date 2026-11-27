@@ -1,575 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Student Nivas Chandrapur</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --soft: #f8fafc;
-      --ink: #0f172a;
-      --muted: #64748b;
-      --line: #e2e8f0;
-      --primary: #2563eb;
-      --primary-2: #1d4ed8;
-      --green: #16a34a;
-      --red: #e11d48;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--ink);
-      padding-bottom: 60px;
-    }
-
-    .topbar {
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
-      color: #fff;
-      padding: 20px 16px 26px;
-      border-bottom-left-radius: 24px;
-      border-bottom-right-radius: 24px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
-    }
-
-    .topbar-inner {
-      max-width: 650px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand-box {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .app-logo {
-      width: 50px;
-      height: 50px;
-      border-radius: 15px;
-      background: linear-gradient(135deg, #38bdf8, #3b82f6);
-      display: grid;
-      place-items: center;
-      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.35);
-      flex-shrink: 0;
-    }
-
-    .brand-box h1 {
-      font-size: 19px;
-      font-weight: 800;
-      line-height: 1.2;
-    }
-
-    .brand-box p {
-      font-size: 12px;
-      color: #bfdbfe;
-      margin-top: 3px;
-    }
-
-    .pill-badge {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .container {
-      max-width: 650px;
-      margin: -14px auto 0;
-      padding: 0 14px;
-    }
-
-    .filter-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 10px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-      margin-bottom: 12px;
-    }
-
-    select, input, textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border: 1.5px solid var(--line);
-      border-radius: 11px;
-      font-size: 14px;
-      background: var(--soft);
-      color: var(--ink);
-      outline: none;
-    }
-
-    select:focus, input:focus, textarea:focus {
-      background: #fff;
-      border-color: var(--primary);
-    }
-
-    details.post-accordion {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-      overflow: hidden;
-    }
-
-    details.post-accordion summary {
-      list-style: none;
-      cursor: pointer;
-      background: linear-gradient(135deg, var(--primary), var(--primary-2));
-      color: #fff;
-      padding: 13px 16px;
-      font-size: 14.5px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      user-select: none;
-    }
-
-    details.post-accordion summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .form-body {
-      padding: 16px;
-    }
-
-    .field {
-      margin-bottom: 11px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: #334155;
-      margin-bottom: 5px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    @media (max-width: 500px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
-
-    .submit-btn {
-      width: 100%;
-      background: linear-gradient(135deg, var(--primary), var(--primary-2));
-      color: #fff;
-      border: none;
-      border-radius: 11px;
-      padding: 13px;
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 4px;
-    }
-
-    .submit-btn:disabled {
-      opacity: 0.65;
-    }
-
-    .status-note {
-      margin-top: 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #b91c1c;
-      min-height: 18px;
-    }
-
-    .room-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 15px;
-      margin-bottom: 14px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-    }
-
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .tag-area {
-      background: #eff6ff;
-      color: #1d4ed8;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-    }
-
-    .tag-who {
-      background: #f1f5f9;
-      color: #334155;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-    }
-
-    .rent-badge {
-      background: #ecfdf5;
-      color: #047857;
-      border: 1px solid #a7f3d0;
-      padding: 5px 10px;
-      border-radius: 10px;
-      font-size: 15.5px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    .photos-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 8px;
-      margin: 10px 0;
-    }
-
-    .photo-item {
-      position: relative;
-      border-radius: 12px;
-      overflow: hidden;
-      aspect-ratio: 4 / 3;
-      background: #e2e8f0;
-      cursor: zoom-in;
-    }
-
-    .photo-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .zoom-pill {
-      position: absolute;
-      right: 7px;
-      bottom: 7px;
-      background: rgba(15, 23, 42, 0.72);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 7px;
-    }
-
-    .details-box {
-      background: var(--soft);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 13.5px;
-      line-height: 1.5;
-      color: #334155;
-    }
-
-    .actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      flex-wrap: wrap;
-    }
-
-    .wa-link {
-      flex: 1;
-      min-width: 145px;
-      background: var(--green);
-      color: #fff;
-      text-decoration: none;
-      text-align: center;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-
-    .del-btn {
-      background: #fff1f2;
-      color: var(--red);
-      border: 1px solid #fecdd3;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .empty-box {
-      background: var(--card);
-      border: 1.5px dashed #cbd5e1;
-      border-radius: 16px;
-      padding: 30px 16px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .zoom-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.95);
-      z-index: 9999;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .zoom-modal.show {
-      display: flex;
-    }
-
-    .zoom-tools {
-      position: fixed;
-      top: 14px;
-      right: 14px;
-      display: flex;
-      gap: 8px;
-      z-index: 10000;
-    }
-
-    .z-btn {
-      background: rgba(255, 255, 255, 0.18);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      padding: 8px 12px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .zoom-stage {
-      width: 100%;
-      height: 82vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: auto;
-    }
-
-    .zoom-stage img {
-      max-width: 100%;
-      max-height: 80vh;
-      border-radius: 10px;
-      transition: transform 0.2s ease;
-    }
-  </style>
-</head>
-<body>
-
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand-box">
-        <div class="app-logo" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5L12 3l9 7.5"></path>
-            <path d="M5 9.5V20h14V9.5"></path>
-            <path d="M9 20v-6h6v6"></path>
-          </svg>
-        </div>
-        <div>
-          <h1>Student Nivas Chandrapur</h1>
-          <p>Zero brokerage rooms across all Chandrapur areas</p>
-        </div>
-      </div>
-      <span class="pill-badge">0% Brokerage</span>
-    </div>
-  </header>
-
-  <main class="container">
-    <div class="filter-card">
-      <select id="areaFilter" onchange="loadRooms()">
-        <option value="All">All Areas (Chandrapur)</option>
-        <option value="Babupeth">Babupeth</option>
-        <option value="Tukum">Tukum</option>
-        <option value="Ramnagar">Ramnagar</option>
-        <option value="Civil Lines">Civil Lines</option>
-        <option value="Jatpura Gate">Jatpura Gate</option>
-        <option value="Ballarpur Road">Ballarpur Road</option>
-        <option value="GCOEC / Engineering College Area">GCOEC / Engineering College Area</option>
-        <option value="Gondwana University / Gadchiroli Road">Gondwana University / Gadchiroli Road</option>
-        <option value="Bhanapeth">Bhanapeth</option>
-        <option value="Mahakali Colony">Mahakali Colony</option>
-        <option value="Pathanpura">Pathanpura</option>
-        <option value="Binba Gate">Binba Gate</option>
-        <option value="Anchaleshwar Gate">Anchaleshwar Gate</option>
-        <option value="Sardar Patel College Area / Ganj Ward">Sardar Patel College Area / Ganj Ward</option>
-        <option value="Chota Bazar / Azad Garden">Chota Bazar / Azad Garden</option>
-        <option value="Priyadarshini Chowk">Priyadarshini Chowk</option>
-        <option value="Kasturba Road">Kasturba Road</option>
-        <option value="Mul Road">Mul Road</option>
-        <option value="Nagpur Road / Padoli">Nagpur Road / Padoli</option>
-        <option value="Durgapur">Durgapur</option>
-        <option value="Urjanagar / CSTPS">Urjanagar / CSTPS</option>
-        <option value="Ghugus Road / Wadgaon">Ghugus Road / Wadgaon</option>
-        <option value="Rayatwari Colliery">Rayatwari Colliery</option>
-        <option value="Lalpet Colliery">Lalpet Colliery</option>
-        <option value="Hindustan Lalpet">Hindustan Lalpet</option>
-        <option value="Bengali Camp">Bengali Camp</option>
-        <option value="Shastri Nagar">Shastri Nagar</option>
-        <option value="Subhash Nagar">Subhash Nagar</option>
-        <option value="Vivekanand Nagar">Vivekanand Nagar</option>
-        <option value="Samadhi Ward">Samadhi Ward</option>
-        <option value="Dadmahal Ward">Dadmahal Ward</option>
-        <option value="Naginabag">Naginabag</option>
-        <option value="Sister Colony">Sister Colony</option>
-        <option value="Vidya Nagar">Vidya Nagar</option>
-        <option value="MIDC Chandrapur">MIDC Chandrapur</option>
-        <option value="Railway Station Area">Railway Station Area</option>
-        <option value="Bus Stand Area">Bus Stand Area</option>
-        <option value="Other">Other Area</option>
-      </select>
-    </div>
-
-    <details id="postAccordion" class="post-accordion">
-      <summary>+ Khali Room Post Karein (Tap Here)</summary>
-      <div class="form-body">
-        <div class="field">
-          <label for="area">Chandrapur Area</label>
-          <select id="area">
-            <option value="Babupeth">Babupeth</option>
-            <option value="Tukum">Tukum</option>
-            <option value="Ramnagar">Ramnagar</option>
-            <option value="Civil Lines">Civil Lines</option>
-            <option value="Jatpura Gate">Jatpura Gate</option>
-            <option value="Ballarpur Road">Ballarpur Road</option>
-            <option value="GCOEC / Engineering College Area">GCOEC / Engineering College Area</option>
-            <option value="Gondwana University / Gadchiroli Road">Gondwana University / Gadchiroli Road</option>
-            <option value="Bhanapeth">Bhanapeth</option>
-            <option value="Mahakali Colony">Mahakali Colony</option>
-            <option value="Pathanpura">Pathanpura</option>
-            <option value="Binba Gate">Binba Gate</option>
-            <option value="Anchaleshwar Gate">Anchaleshwar Gate</option>
-            <option value="Sardar Patel College Area / Ganj Ward">Sardar Patel College Area / Ganj Ward</option>
-            <option value="Chota Bazar / Azad Garden">Chota Bazar / Azad Garden</option>
-            <option value="Priyadarshini Chowk">Priyadarshini Chowk</option>
-            <option value="Kasturba Road">Kasturba Road</option>
-            <option value="Mul Road">Mul Road</option>
-            <option value="Nagpur Road / Padoli">Nagpur Road / Padoli</option>
-            <option value="Durgapur">Durgapur</option>
-            <option value="Urjanagar / CSTPS">Urjanagar / CSTPS</option>
-            <option value="Ghugus Road / Wadgaon">Ghugus Road / Wadgaon</option>
-            <option value="Rayatwari Colliery">Rayatwari Colliery</option>
-            <option value="Lalpet Colliery">Lalpet Colliery</option>
-            <option value="Hindustan Lalpet">Hindustan Lalpet</option>
-            <option value="Bengali Camp">Bengali Camp</option>
-            <option value="Shastri Nagar">Shastri Nagar</option>
-            <option value="Subhash Nagar">Subhash Nagar</option>
-            <option value="Vivekanand Nagar">Vivekanand Nagar</option>
-            <option value="Samadhi Ward">Samadhi Ward</option>
-            <option value="Dadmahal Ward">Dadmahal Ward</option>
-            <option value="Naginabag">Naginabag</option>
-            <option value="Sister Colony">Sister Colony</option>
-            <option value="Vidya Nagar">Vidya Nagar</option>
-            <option value="MIDC Chandrapur">MIDC Chandrapur</option>
-            <option value="Railway Station Area">Railway Station Area</option>
-            <option value="Bus Stand Area">Bus Stand Area</option>
-            <option value="Other">Other Area</option>
-          </select>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="rent">Monthly Rent (₹)</label>
-            <input type="number" id="rent" placeholder="jaise: 2500" />
-          </div>
-          <div class="field">
-            <label for="forwhom">Kiske Liye</label>
-            <select id="forwhom">
-              <option value="Boys Only">Boys Only</option>
-              <option value="Girls Only">Girls Only</option>
-              <option value="Boys / Girls Both">Boys / Girls Both</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="address">Landmark / Gali</label>
-          <input type="text" id="address" placeholder="jaise: GCOEC gate ke paas" />
-        </div>
-
-        <div class="field">
-          <label for="phone">WhatsApp Number (10 digits)</label>
-          <input type="tel" id="phone" placeholder="jaise: 9876543210" />
-        </div>
-
-        <div class="field">
-          <label for="photoInput">Room ki Photos (Ek ya zyada select karein)</label>
-          <input type="file" id="photoInput" accept="image/*" multiple />
-        </div>
-
-        <div class="field">
-          <label for="desc">Extra Details</label>
-          <textarea id="desc" rows="2" placeholder="Attached bathroom, 24x7 water, 1 roommate chahiye..."></textarea>
-        </div>
-
-        <button type="button" id="submitBtn" class="submit-btn" onclick="submitRoom()">Submit Room</button>
-        <div id="formStatus" class="status-note"></div>
-      </div>
-    </details>
-
-    <div id="roomsList">
-      <div class="empty-box">Loading rooms...</div>
-    </div>
-  </main>
-
-  <div id="zoomModal" class="zoom-modal" onclick="closeZoom(event)">
-    <div class="zoom-tools">
-      <button type="button" class="z-btn" onclick="zoomStep(0.4)">+ Zoom</button>
-      <button type="button" class="z-btn" onclick="zoomStep(-0.4)">- Zoom</button>
-      <button type="button" class="z-btn" onclick="forceCloseZoom()">✕ Close</button>
-    </div>
-    <div id="zoomStage" class="zoom-stage">
-      <img id="zoomImg" src="" alt="Room photo zoom" onclick="toggleZoomImg(event)" />
-    </div>
-  </div>
-
   <script>
+    window.addEventListener('error', function (e) {
+      const st = document.getElementById('formStatus');
+      if (st) st.textContent = "Page Error: " + (e.message || 'Unknown');
+    });
+
     const SUPABASE_URL = 'https://kixobkqutxnhqvywamfq.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt';
-    let db = null;
-
-    try {
-      if (window.supabase && typeof window.supabase.createClient === 'function') {
-        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      }
-    } catch (initErr) {
-      console.error("Supabase init error:", initErr);
-    }
+    const db = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
     let scaleVal = 1;
 
@@ -610,11 +49,13 @@
 
     async function submitRoom() {
       const btn = document.getElementById('submitBtn');
-      setStatus('');
+      setStatus("Checking details...");
 
       try {
         if (!db) {
-          throw new Error("Supabase SDK load nahi hua. Internet check karke page refresh karein.");
+          setStatus("Database SDK load nahi hua. Page refresh karein.");
+          alert("Database SDK load nahi hua. Page refresh karein.");
+          return;
         }
 
         const area = document.getElementById('area').value;
@@ -628,7 +69,7 @@
         const rentNum = Number(rentRaw);
         const phoneClean = phoneRaw.replace(/\D/g, '');
 
-        if (!rentRaw || Number.isNaN(rentNum) || rentNum <= 0) {
+        if (!rentRaw || isNaN(rentNum) || rentNum <= 0) {
           setStatus("Kripya sahi Monthly Rent (₹) dalein.");
           alert("Kripya sahi Monthly Rent (₹) dalein.");
           return;
@@ -646,13 +87,150 @@
 
         btn.disabled = true;
         btn.textContent = "Posting...";
-        const urls = [];
+        setStatus("Uploading photos & saving room...");
 
+        const urls = [];
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
           const safeName = (f.name || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
           const filePath = Date.now() + "_" + i + "_" + safeName;
 
-          const { error: upErr } = await db.storage.from('room-photos').upload(filePath, f);
-          if (upErr) {
-            throw new Error("Pho
+          const upRes = await db.storage.from('room-photos').upload(filePath, f);
+          if (upRes.error) {
+            throw new Error("Photo upload error: " + upRes.error.message);
+          }
+
+          const pubRes = db.storage.from('room-photos').getPublicUrl(filePath);
+          if (pubRes && pubRes.data && pubRes.data.publicUrl) {
+            urls.push(pubRes.data.publicUrl);
+          }
+        }
+
+        const insRes = await db.from('rooms').insert([{
+          area: area,
+          rent: rentNum,
+          forwhom: forwhom,
+          address: address,
+          phone: phoneClean,
+          desc: desc,
+          photo_url: JSON.stringify(urls)
+        }]);
+
+        if (insRes.error) {
+          throw new Error("Database error: " + insRes.error.message);
+        }
+
+        setStatus("");
+        alert("Room successfully post ho gaya!");
+        document.getElementById('rent').value = "";
+        document.getElementById('address').value = "";
+        document.getElementById('phone').value = "";
+        document.getElementById('desc').value = "";
+        document.getElementById('photoInput').value = "";
+        document.getElementById('postAccordion').removeAttribute('open');
+        await loadRooms();
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        setStatus(msg);
+        alert(msg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Room";
+      }
+    }
+
+    async function removeRoom(id) {
+      if (!db) return;
+      if (!confirm("Kya yeh room book ho gaya hai? Ise list se hata dein?")) return;
+
+      const res = await db.from('rooms').delete().eq('id', id);
+      if (res.error) {
+        alert("Error: " + res.error.message);
+      } else {
+        loadRooms();
+      }
+    }
+
+    function parsePhotoArray(val) {
+      if (!val) return [];
+      try {
+        const arr = JSON.parse(val);
+        if (Array.isArray(arr)) return arr.filter(Boolean);
+      } catch (e) {}
+      return [val];
+    }
+
+    async function loadRooms() {
+      const box = document.getElementById('roomsList');
+      if (!db) {
+        box.innerHTML = '<div class="empty-box">Database load nahi hua. Page refresh karein.</div>';
+        return;
+      }
+
+      const selectedArea = document.getElementById('areaFilter').value;
+      box.innerHTML = '<div class="empty-box">Loading rooms...</div>';
+
+      let query = db.from('rooms').select('*').order('created_at', { ascending: false });
+      if (selectedArea !== 'All') {
+        query = query.eq('area', selectedArea);
+      }
+
+      const res = await query;
+      if (res.error) {
+        box.innerHTML = '<div class="empty-box">Error: ' + res.error.message + '</div>';
+        return;
+      }
+
+      const data = res.data || [];
+      if (data.length === 0) {
+        box.innerHTML = '<div class="empty-box">Is area mein abhi koi khali room post nahi hua hai.</div>';
+        return;
+      }
+
+      let out = '';
+      for (let i = 0; i < data.length; i++) {
+        const room = data[i];
+        const photos = parsePhotoArray(room.photo_url);
+        let photoGrid = '';
+
+        if (photos.length > 0) {
+          photoGrid = '<div class="photos-grid">';
+          for (let j = 0; j < photos.length; j++) {
+            const pUrl = photos[j];
+            photoGrid += '<div class="photo-item" onclick="openZoom(\'' + pUrl.replace(/'/g, "\\'") + '\')">' +
+              '<img src="' + pUrl + '" alt="Room photo" loading="lazy" />' +
+              '<span class="zoom-pill">🔍 Zoom</span>' +
+            '</div>';
+          }
+          photoGrid += '</div>';
+        }
+
+        const msg = encodeURIComponent('Hi, maine Student Nivas Chandrapur par ' + room.area + ' wala room (₹' + room.rent + '/mo) dekha. Kya yeh abhi khali hai?');
+        const phoneClean = String(room.phone || '').replace(/\D/g, '').slice(-10);
+
+        out += '<div class="room-card">' +
+          '<div class="card-head">' +
+            '<div class="tags">' +
+              '<span class="tag-area">📍 ' + (room.area || 'Chandrapur') + '</span>' +
+              '<span class="tag-who">' + (room.forwhom || 'Students') + '</span>' +
+            '</div>' +
+            '<span class="rent-badge">₹' + room.rent + '/mo</span>' +
+          '</div>' +
+          photoGrid +
+          '<div class="details-box">' +
+            '<div><strong>Location:</strong> ' + (room.address || '-') + '</div>' +
+            (room.desc ? '<div><strong>Details:</strong> ' + room.desc + '</div>' : '') +
+          '</div>' +
+          '<div class="actions">' +
+            '<a class="wa-link" href="https://wa.me/91' + phoneClean + '?text=' + msg + '" target="_blank">WhatsApp Owner</a>' +
+            '<button type="button" class="del-btn" onclick="removeRoom(' + room.id + ')">Mark as Rented</button>' +
+          '</div>' +
+        '</div>';
+      }
+
+      box.innerHTML = out;
+    }
+
+    loadRooms();
+        </script>
+        
