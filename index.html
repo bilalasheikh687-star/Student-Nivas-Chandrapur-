@@ -68,7 +68,7 @@
       <input type="number" id="rent" placeholder="Monthly Rent (₹) - jaise 2500" required>
     </div>
     <div class="form-group">
-      <select id="forWhom">
+      <select id="forwhom">
         <option value="Boys Only">Boys Only</option>
         <option value="Girls Only">Girls Only</option>
         <option value="Boys / Girls Both">Boys / Girls Both</option>
@@ -102,7 +102,7 @@
   async function addRoom() {
     const area = document.getElementById('area').value;
     const rent = document.getElementById('rent').value;
-    const forWhom = document.getElementById('forWhom').value;
+    const forwhom = document.getElementById('forwhom').value;
     const address = document.getElementById('address').value;
     const phone = document.getElementById('phone').value;
     const desc = document.getElementById('desc').value;
@@ -114,7 +114,7 @@
 
     const { error } = await supabaseClient
       .from('rooms')
-      .insert([{ area, rent, forWhom, address, phone, desc }]);
+      .insert([{ area, rent, forwhom, address, phone, desc }]);
 
     if (error) {
       alert("Error: " + error.message);
@@ -167,7 +167,7 @@
       html += `
         <div class="card">
           <div class="card-header">
-            <span class="area-badge">${room.area} • ${room.forWhom}</span>
+            <span class="area-badge">${room.area} • ${room.forwhom}</span>
             <span class="rent">₹${room.rent}/mo</span>
           </div>
           <div class="details">
