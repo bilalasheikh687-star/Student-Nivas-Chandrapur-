@@ -53,7 +53,6 @@
       white-space: nowrap;
     }
 
-    /* Enriched Two Visual Showcase Cards */
     .showcase-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -201,6 +200,7 @@
       font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .btn-main:disabled { opacity: 0.65; cursor: not-allowed; }
 
@@ -210,6 +210,7 @@
       color: var(--muted);
       text-align: center;
       min-height: 16px;
+      word-break: break-word;
     }
 
     .room-card {
@@ -427,7 +428,7 @@
   <main class="container">
     <div class="card-box">
       <label class="field-lbl">Area Filter</label>
-      <select id="areaFilter" onchange="loadRooms()">
+      <select id="areaFilter">
         <option value="All">All Areas (Chandrapur)</option>
         <option value="Babupeth">Babupeth</option>
         <option value="Tukum">Tukum</option>
@@ -544,7 +545,7 @@
           <label class="field-lbl">Details</label>
           <textarea id="desc" rows="2" placeholder="Attached bathroom, water, roommate..."></textarea>
         </div>
-        <button type="button" id="submitBtn" class="btn-main" onclick="submitRoom()">Submit Room</button>
+        <button type="button" id="submitBtn" class="btn-main">Submit Room</button>
         <div id="submitStatus" class="status-note"></div>
       </details>
     </div>
@@ -552,42 +553,45 @@
     <div id="roomsList"><div class="empty">Loading rooms...</div></div>
   </main>
 
-  <div id="modal" onclick="closeModal(event)">
+  <div id="modal">
     <div class="modal-top">
-      <button type="button" class="m-btn" onclick="zoomBy(0.4)">+ Zoom</button>
-      <button type="button" class="m-btn" onclick="zoomBy(-0.4)">- Zoom</button>
-      <button type="button" class="m-btn" onclick="hideModal()">✕ Close</button>
+      <button type="button" class="m-btn" id="zoomInBtn">+ Zoom</button>
+      <button type="button" class="m-btn" id="zoomOutBtn">- Zoom</button>
+      <button type="button" class="m-btn" id="closeModalBtn">✕ Close</button>
     </div>
-    <img id="modalImg" src="" alt="Zoom photo" onclick="event.stopPropagation()">
+    <img id="modalImg" src="" alt="Zoom photo">
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://kixobkqutxnhqvywamfq.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt';
+    window.onerror = function (message, source, lineno) {
+      const st = document.getElementById("submitStatus");
+      if (st) st.textContent = "JS Error (line " + lineno + "): " + message;
+    };
+
+    const SUPABASE_URL = "https://kixobkqutxnhqvywamfq.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt";
 
     let db = null;
     try {
-      if (window.supabase && typeof window.supabase.createClient === 'function') {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
         db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       }
     } catch (e) {
-      console.error("Supabase init error:", e);
+      const st = document.getElementById("submitStatus");
+      if (st) st.textContent = "Init Error: " + (e && e.message ? e.message : String(e));
     }
 
     let z = 1;
     function showModal(url) {
       z = 1;
-      const img = document.getElementById('modalImg');
+      const img = document.getElementById("modalImg");
       img.src = url;
-      img.style.transform = 'scale(1)';
-      document.getElementById('modal').classList.add('open');
+      img.style.transform = "scale(1)";
+      document.getElementById("modal").classList.add("open");
     }
-    function hideModal() { document.getElementById('modal').classList.remove('open'); }
-    function closeModal(e) { if (e.target.id === 'modal') hideModal(); }
+    function hideModal() {
+      document.getElementById("modal").classList.remove("open");
+    }
     function zoomBy(d) {
       z = Math.min(3, Math.max(1, Number((z + d).toFixed(2))));
-      document.getElementById('modalImg').style.transform = `scale(${z})`;
-    }
-
-    function setStatus(msg) {
-      const el = document
+     
