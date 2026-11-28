@@ -1,235 +1,44 @@
-  <script>
-    window.addEventListener('error', function (e) {
-      const st = document.getElementById('formStatus');
-      if (st) st.textContent = "Page Error: " + (e.message || 'Unknown');
-    });
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Nivas Chandrapur</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 16px; background: #f4f6f9; }
+    .box { max-width: 600px; margin: auto; background: #fff; padding: 16px; border-radius: 10px; }
+    h1 { font-size: 20px; margin-bottom: 12px; }
+    select, input, textarea, button { width: 100%; padding: 10px; margin-top: 8px; box-sizing: border-box; font-size: 15px; }
+    button { background: #2563eb; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Student Nivas Chandrapur</h1>
+    <p>Bina brokerage ke khali rooms dhundhein ya post karein.</p>
 
-    const SUPABASE_URL = 'https://kixobkqutxnhqvywamfq.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt';
-    const db = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    <select id="areaFilter">
+      <option value="All">All Areas (Chandrapur)</option>
+      <option value="Babupeth">Babupeth</option>
+      <option value="Tukum">Tukum</option>
+      <option value="Ramnagar">Ramnagar</option>
+      <option value="Civil Lines">Civil Lines</option>
+      <option value="Jatpura Gate">Jatpura Gate</option>
+      <option value="Ballarpur Road">Ballarpur Road</option>
+      <option value="GCOEC / Engineering College Area">GCOEC / Engineering College Area</option>
+      <option value="Other">Other Area</option>
+    </select>
 
-    let scaleVal = 1;
-
-    function openZoom(url) {
-      scaleVal = 1;
-      const img = document.getElementById('zoomImg');
-      img.src = url;
-      img.style.transform = 'scale(1)';
-      document.getElementById('zoomModal').classList.add('show');
-    }
-
-    function forceCloseZoom() {
-      document.getElementById('zoomModal').classList.remove('show');
-      document.getElementById('zoomImg').src = '';
-    }
-
-    function closeZoom(e) {
-      if (e.target.id === 'zoomModal' || e.target.id === 'zoomStage') {
-        forceCloseZoom();
-      }
-    }
-
-    function zoomStep(diff) {
-      scaleVal = Math.min(3, Math.max(1, Number((scaleVal + diff).toFixed(2))));
-      document.getElementById('zoomImg').style.transform = 'scale(' + scaleVal + ')';
-    }
-
-    function toggleZoomImg(e) {
-      e.stopPropagation();
-      scaleVal = scaleVal > 1 ? 1 : 2;
-      document.getElementById('zoomImg').style.transform = 'scale(' + scaleVal + ')';
-    }
-
-    function setStatus(msg) {
-      const el = document.getElementById('formStatus');
-      if (el) el.textContent = msg || '';
-    }
-
-    async function submitRoom() {
-      const btn = document.getElementById('submitBtn');
-      setStatus("Checking details...");
-
-      try {
-        if (!db) {
-          setStatus("Database SDK load nahi hua. Page refresh karein.");
-          alert("Database SDK load nahi hua. Page refresh karein.");
-          return;
-        }
-
-        const area = document.getElementById('area').value;
-        const rentRaw = document.getElementById('rent').value.trim();
-        const forwhom = document.getElementById('forwhom').value;
-        const address = document.getElementById('address').value.trim();
-        const phoneRaw = document.getElementById('phone').value.trim();
-        const desc = document.getElementById('desc').value.trim();
-        const files = Array.from(document.getElementById('photoInput').files || []);
-
-        const rentNum = Number(rentRaw);
-        const phoneClean = phoneRaw.replace(/\D/g, '');
-
-        if (!rentRaw || isNaN(rentNum) || rentNum <= 0) {
-          setStatus("Kripya sahi Monthly Rent (₹) dalein.");
-          alert("Kripya sahi Monthly Rent (₹) dalein.");
-          return;
-        }
-        if (!address) {
-          setStatus("Kripya Landmark / Gali dalein.");
-          alert("Kripya Landmark / Gali dalein.");
-          return;
-        }
-        if (!phoneClean || phoneClean.length < 10) {
-          setStatus("Kripya 10-digit WhatsApp Number dalein.");
-          alert("Kripya 10-digit WhatsApp Number dalein.");
-          return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = "Posting...";
-        setStatus("Uploading photos & saving room...");
-
-        const urls = [];
-        for (let i = 0; i < files.length; i++) {
-          const f = files[i];
-          const safeName = (f.name || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
-          const filePath = Date.now() + "_" + i + "_" + safeName;
-
-          const upRes = await db.storage.from('room-photos').upload(filePath, f);
-          if (upRes.error) {
-            throw new Error("Photo upload error: " + upRes.error.message);
-          }
-
-          const pubRes = db.storage.from('room-photos').getPublicUrl(filePath);
-          if (pubRes && pubRes.data && pubRes.data.publicUrl) {
-            urls.push(pubRes.data.publicUrl);
-          }
-        }
-
-        const insRes = await db.from('rooms').insert([{
-          area: area,
-          rent: rentNum,
-          forwhom: forwhom,
-          address: address,
-          phone: phoneClean,
-          desc: desc,
-          photo_url: JSON.stringify(urls)
-        }]);
-
-        if (insRes.error) {
-          throw new Error("Database error: " + insRes.error.message);
-        }
-
-        setStatus("");
-        alert("Room successfully post ho gaya!");
-        document.getElementById('rent').value = "";
-        document.getElementById('address').value = "";
-        document.getElementById('phone').value = "";
-        document.getElementById('desc').value = "";
-        document.getElementById('photoInput').value = "";
-        document.getElementById('postAccordion').removeAttribute('open');
-        await loadRooms();
-      } catch (err) {
-        const msg = err && err.message ? err.message : String(err);
-        setStatus(msg);
-        alert(msg);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Submit Room";
-      }
-    }
-
-    async function removeRoom(id) {
-      if (!db) return;
-      if (!confirm("Kya yeh room book ho gaya hai? Ise list se hata dein?")) return;
-
-      const res = await db.from('rooms').delete().eq('id', id);
-      if (res.error) {
-        alert("Error: " + res.error.message);
-      } else {
-        loadRooms();
-      }
-    }
-
-    function parsePhotoArray(val) {
-      if (!val) return [];
-      try {
-        const arr = JSON.parse(val);
-        if (Array.isArray(arr)) return arr.filter(Boolean);
-      } catch (e) {}
-      return [val];
-    }
-
-    async function loadRooms() {
-      const box = document.getElementById('roomsList');
-      if (!db) {
-        box.innerHTML = '<div class="empty-box">Database load nahi hua. Page refresh karein.</div>';
-        return;
-      }
-
-      const selectedArea = document.getElementById('areaFilter').value;
-      box.innerHTML = '<div class="empty-box">Loading rooms...</div>';
-
-      let query = db.from('rooms').select('*').order('created_at', { ascending: false });
-      if (selectedArea !== 'All') {
-        query = query.eq('area', selectedArea);
-      }
-
-      const res = await query;
-      if (res.error) {
-        box.innerHTML = '<div class="empty-box">Error: ' + res.error.message + '</div>';
-        return;
-      }
-
-      const data = res.data || [];
-      if (data.length === 0) {
-        box.innerHTML = '<div class="empty-box">Is area mein abhi koi khali room post nahi hua hai.</div>';
-        return;
-      }
-
-      let out = '';
-      for (let i = 0; i < data.length; i++) {
-        const room = data[i];
-        const photos = parsePhotoArray(room.photo_url);
-        let photoGrid = '';
-
-        if (photos.length > 0) {
-          photoGrid = '<div class="photos-grid">';
-          for (let j = 0; j < photos.length; j++) {
-            const pUrl = photos[j];
-            photoGrid += '<div class="photo-item" onclick="openZoom(\'' + pUrl.replace(/'/g, "\\'") + '\')">' +
-              '<img src="' + pUrl + '" alt="Room photo" loading="lazy" />' +
-              '<span class="zoom-pill">🔍 Zoom</span>' +
-            '</div>';
-          }
-          photoGrid += '</div>';
-        }
-
-        const msg = encodeURIComponent('Hi, maine Student Nivas Chandrapur par ' + room.area + ' wala room (₹' + room.rent + '/mo) dekha. Kya yeh abhi khali hai?');
-        const phoneClean = String(room.phone || '').replace(/\D/g, '').slice(-10);
-
-        out += '<div class="room-card">' +
-          '<div class="card-head">' +
-            '<div class="tags">' +
-              '<span class="tag-area">📍 ' + (room.area || 'Chandrapur') + '</span>' +
-              '<span class="tag-who">' + (room.forwhom || 'Students') + '</span>' +
-            '</div>' +
-            '<span class="rent-badge">₹' + room.rent + '/mo</span>' +
-          '</div>' +
-          photoGrid +
-          '<div class="details-box">' +
-            '<div><strong>Location:</strong> ' + (room.address || '-') + '</div>' +
-            (room.desc ? '<div><strong>Details:</strong> ' + room.desc + '</div>' : '') +
-          '</div>' +
-          '<div class="actions">' +
-            '<a class="wa-link" href="https://wa.me/91' + phoneClean + '?text=' + msg + '" target="_blank">WhatsApp Owner</a>' +
-            '<button type="button" class="del-btn" onclick="removeRoom(' + room.id + ')">Mark as Rented</button>' +
-          '</div>' +
-        '</div>';
-      }
-
-      box.innerHTML = out;
-    }
-
-    loadRooms();
-  </script>
+    <details style="margin-top: 14px;">
+      <summary style="padding: 10px; background: #2563eb; color: #fff; border-radius: 8px; font-weight: bold;">+ Post Room Form</summary>
+      <form onsubmit="event.preventDefault(); alert('Form kaam kar raha hai!');">
+        <input type="number" placeholder="Monthly Rent (₹)" required>
+        <input type="text" placeholder="Landmark / Area" required>
+        <input type="tel" placeholder="WhatsApp Number" required>
+        <textarea rows="2" placeholder="Details"></textarea>
+        <button type="submit">Submit Room</button>
+      </form>
+    </details>
+  </div>
+</body>
+</html>
