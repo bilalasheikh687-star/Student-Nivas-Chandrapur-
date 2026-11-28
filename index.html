@@ -22,7 +22,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--ink); padding-bottom: 56px; }
 
-    /* Stylish Hero + Showcase Strip */
     .hero {
       background: linear-gradient(135deg, #090d16 0%, #172554 52%, #1d4ed8 100%);
       color: #fff;
@@ -54,29 +53,27 @@
       white-space: nowrap;
     }
 
-    /* Stylish Room / Building Preview Strip inside Hero */
     .showcase-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 9px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
       margin-top: 15px;
     }
 
     .showcase-tile {
       position: relative;
-      height: 76px;
+      height: 74px;
       border-radius: 14px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.22);
       display: flex;
       align-items: flex-end;
-      padding: 8px;
+      padding: 10px;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
     }
 
     .tile-1 { background: linear-gradient(145deg, #1e3a8a, #0ea5e9); }
     .tile-2 { background: linear-gradient(145deg, #312e81, #6366f1); }
-    .tile-3 { background: linear-gradient(145deg, #065f46, #10b981); }
 
     .showcase-tile svg.bg-art {
       position: absolute;
@@ -91,7 +88,7 @@
     .tile-label {
       position: relative;
       z-index: 2;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       line-height: 1.25;
       color: #ffffff;
@@ -340,12 +337,6 @@
           </svg>
           <span class="tile-label">🛏️ Single &amp; Sharing Rooms</span>
         </div>
-        <div class="showcase-tile tile-3">
-          <svg class="bg-art" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7z"/>
-          </svg>
-          <span class="tile-label">📍 Near GCOEC &amp; Market</span>
-        </div>
       </div>
     </div>
   </header>
@@ -489,7 +480,9 @@
   <script>
     const SUPABASE_URL = 'https://kixobkqutxnhqvywamfq.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_nQfVtOtAmtqOtix6c4SWbw_w4DEhWRt';
-    const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const db = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
 
     let z = 1;
     function showModal(url) {
@@ -508,18 +501,30 @@
 
     async function submitRoom() {
       const btn = document.getElementById('submitBtn');
-      if (!db) return alert("Database connect nahi hua. Refresh karein.");
+      if (!db) {
+        alert("Supabase SDK load nahi hua. Net check karke page refresh karein.");
+        return;
+      }
 
       const area = document.getElementById('area').value;
-      const rent = document.getElementById('rent').value.trim();
+      const rentVal = document.getElementById('rent').value.trim();
       const forwhom = document.getElementById('forwhom').value;
       const address = document.getElementById('address').value.trim();
       const phone = document.getElementById('phone').value.trim().replace(/\D/g, '');
       const desc = document.getElementById('desc').value.trim();
       const files = Array.from(document.getElementById('photoInput').files || []);
 
-      if (!rent || !address || phone.length < 10) {
-        return alert("Kripya Rent, Landmark aur 10-digit WhatsApp Number bharein!");
+      if (!rentVal || Number(rentVal) <= 0) {
+        alert("Kripya sahi Monthly Rent (₹) bharein.");
+        return;
+      }
+      if (!address) {
+        alert("Kripya Landmark / Gali bharein.");
+        return;
+      }
+      if (phone.length < 10) {
+        alert("Kripya 10-digit WhatsApp Number bharein.");
+        return;
       }
 
       btn.disabled = true;
@@ -529,23 +534,40 @@
         const urls = [];
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
-          const path = `${Date.now()}_${i}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-          const { error: upErr } = await db.storage.from('room-photos').upload(path, f);
-          if (upErr) throw new Error("Photo upload error: " + upErr.message);
-          const { data: pub } = db.storage.from('room-photos').getPublicUrl(path);
-          if (pub?.publicUrl) urls.push(pub.publicUrl);
+          const cleanName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const filePath = `${Date.now()}_${i}_${cleanName}`;
+
+          const { error: upErr } = await db.storage
+            .from('room-photos')
+            .upload(filePath, f, { cacheControl: '3600', upsert: false });
+
+          if (upErr) {
+            throw new Error("Storage upload failed: " + upErr.message);
+          }
+
+          const { data: pubData } = db.storage
+            .from('room-photos')
+            .getPublicUrl(filePath);
+
+          if (pubData && pubData.publicUrl) {
+            urls.push(pubData.publicUrl);
+          }
         }
 
-        const { error } = await db.from('rooms').insert([{
+        const payload = {
           area,
-          rent: Number(rent),
+          rent: Number(rentVal),
           forwhom,
           address,
           phone,
           desc,
           photo_url: JSON.stringify(urls)
-        }]);
-        if (error) throw new Error(error.message);
+        };
+
+        const { error: insErr } = await db.from('rooms').insert([payload]);
+        if (insErr) {
+          throw new Error("Database insert failed: " + insErr.message);
+        }
 
         alert("Room successfully post ho gaya!");
         document.getElementById('rent').value = "";
@@ -553,18 +575,11 @@
         document.getElementById('phone').value = "";
         document.getElementById('desc').value = "";
         document.getElementById('photoInput').value = "";
-        document.getElementById('postBox').removeAttribute('open');
-        loadRooms();
-      } catch (e) {
-        alert(e.message || String(e));
+        const postBox = document.getElementById('postBox');
+        if (postBox) postBox.removeAttribute('open');
+        await loadRooms();
+      } catch (err) {
+        alert("Submit nahi ho paaya:\n" + (err && err.message ? err.message : String(err)));
       } finally {
         btn.disabled = false;
-        btn.textContent = "Submit Room";
-      }
-    }
-
-    async function deleteRoom(id) {
-      if (!db || !confirm("Kya yeh room book ho gaya hai? List se hata dein?")) return;
-      const { error } = await db.from('rooms').delete().eq('id', id);
-      if (error) alert(error.message);
-      else loadRooms
+        btn.textContent = "Submit Room"
